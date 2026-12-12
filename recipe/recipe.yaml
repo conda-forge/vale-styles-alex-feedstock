@@ -2,7 +2,7 @@
 schema_version: 1
 
 context:
-  version: "0.3.0"
+  version: "0.3.1"
   vale_name: alex
   summary: alex rules for vale grammar and style checker
   # well-known
@@ -20,7 +20,7 @@ package:
 
 source:
   - url: https://github.com/errata-ai/${{ vale_name }}/releases/download/v${{ version }}/${{ vale_name }}.zip
-    sha256: 3a45aafdb867964d7282a8c1f425d0b58e20f905d0e177f347c0e0c0712a6c7c
+    sha256: 66f2fb4158ee0243d14e711aaf1b37a7c7246105c66b3c6d8e934b9a31cf88c9
     target_directory: ${{ vale_name }}
   - url: https://raw.githubusercontent.com/vale-cli/${{ vale_name }}/refs/tags/v${{ version }}/LICENSE
     target_directory: ${{ vale_name }}
