@@ -7,12 +7,6 @@ context:
   summary: alex rules for vale grammar and style checker
   # well-known
   styles: share/vale/styles
-  # os
-  export: ${{ "export" if unix else "set "}}
-  mkdir_p: ${{ "mkdir -p" if unix else "md" }}
-  slash: ${{ "/" if unix else "\\" }}
-  cp_r: ${{ "cp -r" if unix else "copy" }}
-  os_styles: ${{ slash }}${{ styles | split("/") | join(slash) }}${{ slash }}
 
 package:
   name: vale-styles-alex
@@ -30,10 +24,16 @@ build:
   number: 0
   noarch: generic
   script:
-    - ${{ mkdir_p }} "${{ PREFIX }}${{ os_styles }}}"
-    - ${{ cp_r }} "${{ vale_name }}" "${{ PREFIX }}${{ os_styles }}${{ slash }}${{ vale_name }}"
+    interpreter: python
+    content: |-
+      import shutil, pathlib
+      dest = pathlib.Path("${{ PREFIX }}") / "${{ styles }}/${{ vale_name }}"
+      dest.parent.mkdir(parents=True, exist_ok=True)
+      shutil.copytree(dest.name, dest)
 
 requirements:
+  build:
+    - python *
   run:
     - vale
 
