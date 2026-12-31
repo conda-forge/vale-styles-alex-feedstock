@@ -2,17 +2,12 @@
 schema_version: 1
 
 context:
-  version: "0.3.1"
+  version: "0.3.2"
   vale_name: alex
+  vale_min: "3.28.1"
   summary: alex rules for vale grammar and style checker
   # well-known
   styles: share/vale/styles
-  # os
-  export: ${{ "export" if unix else "set "}}
-  mkdir_p: ${{ "mkdir -p" if unix else "md" }}
-  slash: ${{ "/" if unix else "\\" }}
-  cp_r: ${{ "cp -r" if unix else "copy" }}
-  os_styles: ${{ slash }}${{ styles | split("/") | join(slash) }}${{ slash }}
 
 package:
   name: vale-styles-alex
@@ -20,7 +15,7 @@ package:
 
 source:
   - url: https://github.com/errata-ai/${{ vale_name }}/releases/download/v${{ version }}/${{ vale_name }}.zip
-    sha256: 66f2fb4158ee0243d14e711aaf1b37a7c7246105c66b3c6d8e934b9a31cf88c9
+    sha256: 08aade871af6d10550164779bdde42e9c00d52724224679adf75e4dd446555c0
     target_directory: ${{ vale_name }}
   - url: https://raw.githubusercontent.com/vale-cli/${{ vale_name }}/refs/tags/v${{ version }}/LICENSE
     target_directory: ${{ vale_name }}
@@ -30,12 +25,29 @@ build:
   number: 0
   noarch: generic
   script:
-    - ${{ mkdir_p }} "${{ PREFIX }}${{ os_styles }}}"
-    - ${{ cp_r }} "${{ vale_name }}" "${{ PREFIX }}${{ os_styles }}${{ slash }}${{ vale_name }}"
+    interpreter: python
+    content: |-
+      import shutil, pathlib, json
+      src = pathlib.Path(f"${{ SRC_DIR }}") / "${{ vale_name }}"
+      rules = src / "styles" / src.name
+      vocab = src / "styles/config/vocabularies" / src.name
+      meta = json.loads((rules / "meta.json").read_text(encoding="utf-8"))
+      print(meta)
+      assert meta["vale_version"] == f">=${{ vale_min }}"
+      vale_path = pathlib.Path("${{ PREFIX }}") / f"${{ styles }}"
+      [
+        [d.parent.mkdir(parents=True, exist_ok=True), shutil.copytree(s, d)]
+        for s, d in {
+          rules: vale_path / src.name,
+          vocab: vale_path / "config/vocabularies" / src.name
+        }.items()
+      ]
 
 requirements:
+  build:
+    - python *
   run:
-    - vale
+    - vale >=${{ vale_min }}
 
 tests:
   - package_contents:
@@ -44,6 +56,7 @@ tests:
         - ${{ styles }}/${{ vale_name }}/*.yml
         - ${{ styles }}/${{ vale_name }}/{LICENSE,README.md}
         - ${{ styles }}/${{ vale_name }}/meta.json
+        - ${{ styles }}/config/vocabularies/${{ vale_name }}/accept.txt
   - requirements:
       run:
         - pytest
