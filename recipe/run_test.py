@@ -40,13 +40,40 @@ Packages = {name}
 
 [*]
 BasedOnStyles = {name}
+Vocab = {name}
 """
 
 MD_WITH_AN_ISSUE = """
-ancient man
+ancient man nibling
 """
 
 # output
+EXPECT_JSON_NO_RULES = """
+{
+  "README.md": [
+    {
+      "Action": {
+        "Name": "suggest",
+        "Params": [
+          "spellings"
+        ]
+      },
+      "Suggestions": [],
+      "Span": [
+        13,
+        19
+      ],
+      "Check": "Vale.Spelling",
+      "Description": "",
+      "Link": "",
+      "Message": "Did you really mean 'nibling'?",
+      "Severity": "error",
+      "Match": "nibling",
+      "Line": 2
+    }
+  ]
+}
+"""
 EXPECT_JSON = """
   {
     "README.md": [
@@ -129,7 +156,7 @@ def test_style_finds_or_fixes_issue(a_markdown_file_with_issue: Path) -> None:
 
     no_issues = _run_vale_json(a_markdown_file_with_issue.name)
     assert not no_issues.stderr, f"didn't expect any stderr without `{name}`"
-    assert not json.loads(no_issues.stdout)
+    assert json.loads(no_issues.stdout) == json.loads(EXPECT_JSON_NO_RULES)
 
 
 @fixture

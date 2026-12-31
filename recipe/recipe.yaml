@@ -4,6 +4,7 @@ schema_version: 1
 context:
   version: "0.3.2"
   vale_name: alex
+  vale_min: "3.28.1"
   summary: alex rules for vale grammar and style checker
   # well-known
   styles: share/vale/styles
@@ -26,16 +27,27 @@ build:
   script:
     interpreter: python
     content: |-
-      import shutil, pathlib
-      dest = pathlib.Path("${{ PREFIX }}") / "${{ styles }}/${{ vale_name }}"
-      dest.parent.mkdir(parents=True, exist_ok=True)
-      shutil.copytree(dest.name, dest)
+      import shutil, pathlib, json
+      src = pathlib.Path(f"${{ SRC_DIR }}") / "${{ vale_name }}"
+      rules = src / "styles" / src.name
+      vocab = src / "styles/config/vocabularies" / src.name
+      meta = json.loads((rules / "meta.json").read_text(encoding="utf-8"))
+      print(meta)
+      assert meta["vale_version"] == f">=${{ vale_min }}"
+      vale_path = pathlib.Path("${{ PREFIX }}") / f"${{ styles }}"
+      [
+        [d.parent.mkdir(parents=True, exist_ok=True), shutil.copytree(s, d)]
+        for s, d in {
+          rules: vale_path / src.name,
+          vocab: vale_path / "config/vocabularies" / src.name
+        }.items()
+      ]
 
 requirements:
   build:
     - python *
   run:
-    - vale
+    - vale >=${{ vale_min }}
 
 tests:
   - package_contents:
@@ -44,6 +56,7 @@ tests:
         - ${{ styles }}/${{ vale_name }}/*.yml
         - ${{ styles }}/${{ vale_name }}/{LICENSE,README.md}
         - ${{ styles }}/${{ vale_name }}/meta.json
+        - ${{ styles }}/config/vocabularies/${{ vale_name }}/accept.txt
   - requirements:
       run:
         - pytest
